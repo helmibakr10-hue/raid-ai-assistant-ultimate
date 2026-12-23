@@ -1,0 +1,26 @@
+name: Update from ZIP
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          ZIP_PATH=$(find . -maxdepth 2 -name "*.zip" -print -quit)
+          test -n "$ZIP_PATH"
+          unzip -oq "$ZIP_PATH" -d /tmp/unpack
+          cp -r /tmp/unpack/*/. ./ 2>/dev/null || cp -r /tmp/unpack/. ./
+          rm -f "$ZIP_PATH"
+      - run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -m "Unpack ZIP" || true
+          git push
