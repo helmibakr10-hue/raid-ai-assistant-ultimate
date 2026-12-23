@@ -5,18 +5,45 @@ on:
   push:
     branches: [ "main" ]
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Move src/main into app
+        run: |
+          if [ -d "src/main" ]; then
+            mkdir -p app/src
+            cp -r src/main app/src/
+            rm -rf src
+            git config user.name "github-actions"
+            git config user.email "github-actions@users.noreply.github.com"
+            git add -A
+            git commit -m "Move src/main to app/src/main" || true
+            git push
+          fi
+
       - uses: actions/setup-java@v4
         with:
           java-version: '17'
           distribution: 'temurin'
           cache: gradle
+
       - uses: gradle/actions/setup-gradle@v4
-      - run: gradle assembleDebug --no-daemon
+
+      - name: Build Debug APK
+        run: |
+          if [ -f "./gradlew" ]; then
+            chmod +x ./gradlew
+            ./gradlew assembleDebug --no-daemon
+          else
+            gradle assembleDebug --no-daemon
+          fi
+
       - uses: actions/upload-artifact@v4
         with:
           name: RAID-AI-Assistant-Ultimate-debug-apk
